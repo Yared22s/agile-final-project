@@ -80,6 +80,21 @@ python run.py
 
 Visit http://127.0.0.1:5000 and log in with one of the demo accounts.
 
+### Serving on your local network / production-style
+
+`python run.py` uses Flask's built-in dev server, which isn't meant for
+multiple concurrent users. To serve with
+[waitress](https://docs.pylonsproject.org/projects/waitress/) instead
+(pure-Python, no extra system dependencies):
+
+```bash
+python serve.py
+```
+
+This binds to `0.0.0.0:5000` by default, so others on your network can
+reach it at `http://<your-machine's-LAN-IP>:5000`. Override with the `HOST`
+and `PORT` environment variables if needed.
+
 ## Run tests
 
 ```bash
@@ -98,7 +113,8 @@ app/
   templates/  Jinja2 templates
   static/     CSS
 seed.py       demo data loader
-run.py        app entry point
+run.py        app entry point (Flask dev server)
+serve.py      production-style entry point (waitress)
 tests/        pytest suite
 docker-compose.yml  local PostgreSQL for development
 .env.example  environment variable template (copy to .env)
