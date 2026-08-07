@@ -12,16 +12,19 @@ from app.reports.routes import visible_users_for
 export_bp = Blueprint("export", __name__, url_prefix="/export")
 
 
-def _parse_date(value, default):
+def _parse_date(value):
     if not value:
-        return default
+        return None
     try:
         return date.fromisoformat(value)
     except ValueError:
-        return default
+        return None
 
 
-def get_filtered_entries(user, start_date, end_date, employee_id=None, team_id=None):
+def get_filtered_entries(user, start_date=None, end_date=None, employee_id=None, team_id=None):
+    """Entries visible to `user`, optionally bounded by week_start and/or filtered
+    to a specific employee/team. A missing start_date/end_date leaves that side
+    of the range open, so passing neither exports every entry."""
     visible_users = visible_users_for(user)
     visible_ids = {u.id for u in visible_users}
 
@@ -35,11 +38,12 @@ def get_filtered_entries(user, start_date, end_date, employee_id=None, team_id=N
     if not allowed_ids:
         return []
 
-    query = WeeklyReportEntry.query.filter(
-        WeeklyReportEntry.user_id.in_(allowed_ids),
-        WeeklyReportEntry.week_start >= monday_of(start_date),
-        WeeklyReportEntry.week_start <= end_date,
-    )
+    query = WeeklyReportEntry.query.filter(WeeklyReportEntry.user_id.in_(allowed_ids))
+    if start_date:
+        query = query.filter(WeeklyReportEntry.week_start >= monday_of(start_date))
+    if end_date:
+        query = query.filter(WeeklyReportEntry.week_start <= end_date)
+
     entries = query.order_by(WeeklyReportEntry.week_start, WeeklyReportEntry.user_id).all()
     return entries
 
@@ -81,13 +85,9 @@ def export_docx():
 
 
 def _export(fmt):
-    today = date.today()
-    default_start = monday_of(today)
-    default_end = default_start + timedelta(days=6)
-
-    start_date = _parse_date(request.args.get("start_date"), default_start)
-    end_date = _parse_date(request.args.get("end_date"), default_end)
-    if end_date < start_date:
+    start_date = _parse_date(request.args.get("start_date"))
+    end_date = _parse_date(request.args.get("end_date"))
+    if start_date and end_date and end_date < start_date:
         abort(400, description="End date must be on or after start date.")
 
     employee_id = request.args.get("employee_id", type=int) or None
@@ -100,7 +100,14 @@ def _export(fmt):
     entries = get_filtered_entries(current_user, start_date, end_date, employee_id, team_id)
 
     title = "Weekly Activity Report"
-    subtitle = f"Period: {start_date.strftime('%b %d, %Y')} - {end_date.strftime('%b %d, %Y')}"
+    if start_date and end_date:
+        subtitle = f"Period: {start_date.strftime('%b %d, %Y')} - {end_date.strftime('%b %d, %Y')}"
+    elif start_date:
+        subtitle = f"Period: From {start_date.strftime('%b %d, %Y')}"
+    elif end_date:
+        subtitle = f"Period: Through {end_date.strftime('%b %d, %Y')}"
+    else:
+        subtitle = "Period: All Dates"
     if employee_id:
         emp = next((u for u in visible_users_for(current_user) if u.id == employee_id), None)
         if emp:
@@ -110,7 +117,14 @@ def _export(fmt):
         if team:
             subtitle += f" | Team: {team.name}"
 
-    filename_period = f"{start_date.isoformat()}_to_{end_date.isoformat()}"
+    if start_date and end_date:
+        filename_period = f"{start_date.isoformat()}_to_{end_date.isoformat()}"
+    elif start_date:
+        filename_period = f"from_{start_date.isoformat()}"
+    elif end_date:
+        filename_period = f"through_{end_date.isoformat()}"
+    else:
+        filename_period = "all"
 
     if fmt == "pdf":
         buffer = build_pdf(entries, title, subtitle)

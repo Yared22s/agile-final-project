@@ -81,6 +81,41 @@ def test_employee_export_excludes_other_users_entries(client, db, users):
     assert "NotMine" not in table_text
 
 
+def test_export_without_date_range_includes_all_entries(client, db, users):
+    old_entry = WeeklyReportEntry(
+        user_id=users["employee"].id,
+        week_start=date(2026, 1, 5),
+        planned_task_quarter="OldTask",
+        planned_activities_week="Activity",
+        status="completed",
+    )
+    recent_entry = WeeklyReportEntry(
+        user_id=users["employee"].id,
+        week_start=date(2026, 8, 3),
+        planned_task_quarter="RecentTask",
+        planned_activities_week="Activity",
+        status="in_progress",
+    )
+    db.session.add_all([old_entry, recent_entry])
+    db.session.commit()
+
+    login(client, "employee@test.com")
+    # No start_date/end_date at all -> should export every entry regardless of week.
+    resp = client.get("/export/docx")
+    assert resp.status_code == 200
+
+    from io import BytesIO
+
+    from docx import Document
+
+    document = Document(BytesIO(resp.data))
+    table_text = "\n".join(cell.text for row in document.tables[0].rows for cell in row.cells)
+    assert "OldTask" in table_text
+    assert "RecentTask" in table_text
+    assert "Completed" in table_text
+    assert "In Progress" in table_text
+
+
 def test_export_date_range_excludes_out_of_range_entries(client, db, users):
     in_range = WeeklyReportEntry(
         user_id=users["employee"].id,
