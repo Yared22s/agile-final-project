@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:800px;margin:0 auto;">
+  <h1>{{ title }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-row">
+      <div class="form-group">
+        {{ form.responsible_id.label }}
+        {{ form.responsible_id() }}
+      </div>
+      <div class="form-group">
+        {{ form.week_start.label }}
+        {{ form.week_start() }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      {{ form.planned_task_quarter.label }}
+      {{ form.planned_task_quarter(rows=2) }}
+    </div>
+
+    <div class="form-group">
+      {{ form.planned_activities_week.label }}
+      {{ form.planned_activities_week(rows=2) }}
+    </div>
+
+    <div class="form-group">
+      {{ form.accomplishment.label }}
+      {{ form.accomplishment(rows=2) }}
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        {{ form.status.label }}
+        {{ form.status() }}
+      </div>
+      <div class="form-group">
+        {{ form.accomplishment_level.label }}
+        {{ form.accomplishment_level() }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      {{ form.reason_underperformance.label }}
+      {{ form.reason_underperformance(rows=2) }}
+    </div>
+
+    <div class="form-group">
+      {{ form.way_forward.label }}
+      {{ form.way_forward(rows=2) }}
+    </div>
+
+    <div class="form-group">
+      {{ form.planned_next_week.label }}
+      {{ form.planned_next_week(rows=2) }}
+    </div>
+
+    <div class="actions-row">
+      {{ form.submit(class="btn btn-primary") }}
+      <a class="btn btn-secondary" href="{{ url_for('reports.list_entries') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
