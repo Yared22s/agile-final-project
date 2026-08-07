@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Weekly Reports{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Weekly Activity Reports</h1>
+  <form method="get" class="form-row" style="align-items:flex-end;">
+    <div class="form-group">
+      {{ form.employee_id.label }}
+      {{ form.employee_id() }}
+    </div>
+    <div class="form-group">
+      {{ form.team_id.label }}
+      {{ form.team_id() }}
+    </div>
+    <div class="form-group">
+      {{ form.week_start.label }}
+      {{ form.week_start() }}
+    </div>
+    <div class="form-group" style="flex:0;">
+      <button class="btn btn-primary" type="submit">Filter</button>
+      <a class="btn btn-secondary" href="{{ url_for('reports.list_entries') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="actions-row" style="justify-content:space-between;margin-bottom:1rem;">
+    <h2 style="margin:0;">Entries ({{ entries|length }})</h2>
+    <a class="btn btn-success" href="{{ url_for('reports.new_entry') }}">+ New Entry</a>
+  </div>
+
+  {% if entries %}
+  <div style="overflow-x:auto;">
+  <table>
+    <thead>
+      <tr>
+        <th>Sr. No.</th>
+        <th>Week Of</th>
+        <th>Planned Task for the Quarter</th>
+        <th>Planned Activities for the Week</th>
+        <th>Accomplishment</th>
+        <th>Status</th>
+        <th>Accomplishment Level</th>
+        <th>Reason for Underperformance</th>
+        <th>Way Forward</th>
+        <th>Planned for Next Week</th>
+        <th>Responsible</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ entry.week_start|dfmt }}</td>
+        <td>{{ entry.planned_task_quarter }}</td>
+        <td>{{ entry.planned_activities_week }}</td>
+        <td>{{ entry.accomplishment }}</td>
+        <td><span class="badge badge-{{ entry.status }}">{{ entry.status_label }}</span></td>
+        <td>{{ entry.accomplishment_level_label }}</td>
+        <td>{{ entry.reason_underperformance }}</td>
+        <td>{{ entry.way_forward }}</td>
+        <td>{{ entry.planned_next_week }}</td>
+        <td>{{ entry.user.name }}</td>
+        <td>
+          {% if can_manage_entry(current_user, entry) %}
+          <div class="actions-row">
+            <a class="btn btn-secondary" href="{{ url_for('reports.edit_entry', entry_id=entry.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('reports.delete_entry', entry_id=entry.id) }}" onsubmit="return confirm('Delete this entry?');">
+              <button class="btn btn-danger" type="submit">Delete</button>
+            </form>
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="text-muted">No entries found for the selected filters.</p>
+  {% endif %}
+</div>
+{% endblock %}

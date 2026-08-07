@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:600px;margin:0 auto;">
+  <h1>{{ title }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-group">
+      {{ form.name.label }}
+      {{ form.name() }}
+    </div>
+    <div class="form-group">
+      {{ form.email.label }}
+      {{ form.email() }}
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        {{ form.role.label }}
+        {{ form.role() }}
+      </div>
+      <div class="form-group">
+        {{ form.team_id.label }}
+        {{ form.team_id() }}
+      </div>
+    </div>
+    <div class="form-group">
+      {{ form.password.label }} <span class="text-muted">{% if user %}(leave blank to keep current password){% endif %}</span>
+      {{ form.password() }}
+    </div>
+    <div class="form-group">
+      <label>{{ form.is_active_user(style="width:auto;") }} Active</label>
+    </div>
+    <div class="actions-row">
+      {{ form.submit(class="btn btn-primary") }}
+      <a class="btn btn-secondary" href="{{ url_for('admin.list_users') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
