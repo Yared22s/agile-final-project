@@ -25,6 +25,38 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Database
+
+By default the app uses a local SQLite file (`instance/app.db`) — no extra
+setup required. To use PostgreSQL instead:
+
+1. Start a local Postgres instance with Docker:
+   ```bash
+   docker compose up -d
+   ```
+   This runs Postgres 16 with database `weekly_reports`, user `app`,
+   password `app`, exposed on `localhost:5432`, with data persisted in a
+   named volume (`pgdata`) across restarts.
+
+2. Copy `.env.example` to `.env` (already matches the docker-compose
+   credentials):
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Install dependencies (includes the `psycopg2-binary` Postgres driver)
+   and continue as normal — `app/config.py` automatically picks up
+   `DATABASE_URL` from `.env`:
+   ```bash
+   pip install -r requirements.txt
+   python seed.py
+   python run.py
+   ```
+
+To point at any other Postgres instance (e.g. a managed one when hosting),
+just set `DATABASE_URL` accordingly, e.g.
+`postgresql://user:pass@host:5432/dbname`.
+
 ## Initialize the database with demo data
 
 ```bash
@@ -68,4 +100,6 @@ app/
 seed.py       demo data loader
 run.py        app entry point
 tests/        pytest suite
+docker-compose.yml  local PostgreSQL for development
+.env.example  environment variable template (copy to .env)
 ```
